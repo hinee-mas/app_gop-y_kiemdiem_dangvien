@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hệ thống quản lý sinh hoạt và đánh giá đảng viên</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="boot()"></script>
+<style>
+:root{--red:#7a0f1f;--red2:#5a0a16;--gold:#d4a017;--bg:#faf6ee;--card:#fff;--tx:#2a1a1a;--mut:#7a6a6a;--bd:#e6dcc8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1416;--card:#2a1d20;--tx:#f3e9e4;--mut:#b9a6a0;--bd:#4a3438}}
+:root[data-theme="dark"]{--bg:#1d1416;--card:#2a1d20;--tx:#f3e9e4;--mut:#b9a6a0;--bd:#4a3438}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx)}
+#side{position:fixed;left:0;top:0;bottom:0;width:250px;background:var(--red);color:#fff;overflow:auto;padding:env(safe-area-inset-top,0px) 0 10px;z-index:5}
+#side h1{font-size:14px;margin:0;padding:16px 14px;border-bottom:3px solid var(--gold);letter-spacing:.3px;line-height:1.35}
+#side a{display:block;padding:10px 16px;color:#f6e7c1;cursor:pointer;border-left:4px solid transparent;font-size:14px}
+#side a:hover{background:var(--red2)}#side a.on{background:var(--red2);border-left-color:var(--gold);color:#fff;font-weight:600}
+#side small{display:block;padding:10px 16px 2px;color:var(--gold);font-size:11px;text-transform:uppercase}
+#main{margin-left:250px;padding:16px 20px 40px}
+#top{display:none;background:var(--red);color:#fff;padding:10px 14px;position:sticky;top:env(safe-area-inset-top,0px);z-index:4;border-bottom:3px solid var(--gold)}
+#top button{background:none;border:0;color:#fff;font-size:22px}
+h2{color:var(--red);margin:4px 0 12px;border-bottom:2px solid var(--gold);padding-bottom:6px}
+:root[data-theme="dark"] h2,:root:not([data-theme="light"]) h2{}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--card);border:1px solid var(--bd);border-top:4px solid var(--gold);border-radius:8px;padding:12px}
+.stat b{font-size:28px;color:var(--red);display:block}
+.bar{height:10px;background:var(--bd);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--gold))}
+table{width:100%;border-collapse:collapse}th{background:var(--red);color:#fff;text-align:left;padding:8px;font-size:13px}td{padding:8px;border-bottom:1px solid var(--bd);vertical-align:top}
+.wrap{overflow-x:auto}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);font:inherit}
+textarea{min-height:80px}label{font-weight:600;font-size:13px;display:block;margin:10px 0 3px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:140px}
+button.b{background:var(--red);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font:inherit;flex:0 0 auto}
+button.b.g{background:var(--gold);color:#3a2600}button.b.o{background:none;color:var(--red);border:1px solid var(--red)}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:var(--bd)}.ok{background:#d9efd9;color:#14501f}.no{background:#f7dcdc;color:#8a1a1a}.lk{background:#fbeabd;color:#6b4a00}
+a.nm{color:var(--red);font-weight:600;cursor:pointer;text-decoration:underline}.mut{color:var(--mut);font-size:13px}
+@media (max-width:820px){#side{transform:translateX(-100%);transition:.2s}#side.open{transform:none}#main{margin-left:0;padding:12px}#top{display:flex;gap:10px;align-items:center}}
+@media print{#side,#top,.np{display:none!important}#main{margin:0}}
+</style></head><body>
+<div id="top"><button onclick="side.classList.toggle('open')">☰</button><b>Quản lý sinh hoạt đảng viên</b></div>
+<nav id="side"></nav><div id="main">Đang tải dữ liệu…</div>
+<script>
+const MODS={chibo:{n:'Sinh hoạt chi bộ thường kỳ',p:'month'},capuy:{n:'Sinh hoạt cấp ủy thường kỳ',p:'month'},kiemtra:{n:'Kiểm tra chấp hành Điều lệ Đảng',p:'ky'},xeploai:{n:'Đánh giá, xếp loại đảng viên cuối năm',p:'year'},m221:{n:'Nhận xét đảng viên nơi cư trú – Mẫu 221',p:'year'}};
+const COM='Ưu điểm\nHạn chế\nNguyên nhân\nKiến nghị\nKết luận';
+const DEF={chibo:'Tham dự sinh hoạt|Có mặt,Vắng có lý do,Vắng không lý do\nNhận xét\n'+COM,capuy:'Tham dự sinh hoạt|Có mặt,Vắng có lý do,Vắng không lý do\nNhận xét\n'+COM,kiemtra:'Nội dung kiểm tra\n'+COM,xeploai:'Bản tự kiểm điểm\nNhận xét của tập thể\n'+COM+'\nXếp loại|Hoàn thành xuất sắc nhiệm vụ,Hoàn thành tốt nhiệm vụ,Hoàn thành nhiệm vụ,Không hoàn thành nhiệm vụ',m221:''};
+const KY=['Quý I','Quý II','Quý III','Quý IV','6 tháng đầu năm','6 tháng cuối năm','Cả năm'];
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=new Date(),D={members:[],records:[],templates:[],access:[],requests:[]};
+const S={view:'dash',q:'',br:'',st:'',mid:null,m:now.toISOString().slice(0,7),y:String(now.getFullYear()),k:'0',msg:'',del:null};
+/* ===== CẤU HÌNH – điền 2 giá trị sau khi cài đặt (xem hướng dẫn) ===== */
+const CFG={CLIENT_ID:'DÁN_CLIENT_ID_GOOGLE_VÀO_ĐÂY',API:'DÁN_URL_APPS_SCRIPT_VÀO_ĐÂY'};
+let TOK=null,me={id:null,name:'',admin:false,role:null,br:[]};
+async function api(a,p={}){const r=await fetch(CFG.API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a,t:TOK,...p})});const j=await r.json();if(j.err)throw new Error(j.err);return j}
+async function load(){try{const j=await api('load');me.role=j.role;me.admin=j.role=='admin';me.br=j.branches||[];Object.assign(D,j.data);render()}catch(e){if(/token/i.test(e.message)){TOK=null;me.id=null;render()}else toast('Lỗi tải dữ liệu: '+e.message)}}
+const del=(c,id)=>api('del',{c,id}).then(load).catch(e=>{toast('Lỗi: '+e.message);throw e});
+function loginView(){$('side').innerHTML='<h1>HỆ THỐNG QUẢN LÝ SINH HOẠT VÀ ĐÁNH GIÁ ĐẢNG VIÊN</h1>';$('main').innerHTML='<h2>Đăng nhập</h2><div class="card"><p>Vui lòng đăng nhập bằng tài khoản Gmail đã được cấp quyền. Nếu đăng nhập lần đầu, đồng chí gửi đề nghị cấp quyền sau khi vào hệ thống.</p><div id="gbtn"></div></div>';if(window.google&&google.accounts)google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',locale:'vi'})}
+function boot(){
+ if(/^DÁN/.test(CFG.CLIENT_ID)||/^DÁN/.test(CFG.API)){$('main').innerHTML='<div class="card"><b>Chưa cấu hình.</b> Mở tệp index.html, điền CLIENT_ID và URL Apps Script ở mục CFG theo hướng dẫn cài đặt.</div>';return}
+ google.accounts.id.initialize({client_id:CFG.CLIENT_ID,callback:async r=>{TOK=r.credential;const b=r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'),p=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))));me.id=p.email.toLowerCase();me.name=p.name||p.email;$('main').textContent='Đang tải dữ liệu…';await load()}});
+ loginView();setInterval(()=>{if(TOK&&!S.mid)load()},60000);
+}
+const perOf=m=>MODS[m].p=='month'?S.m:MODS[m].p=='year'?S.y:S.y+'-K'+S.k;
+const perLbl=m=>MODS[m].p=='month'?'tháng '+S.m.split('-').reverse().join('/'):MODS[m].p=='year'?'năm '+S.y:KY[S.k]+' '+S.y;
+const rid=(m,mid,p)=>m+'_'+mid+'_'+p;
+const tplOf=m=>{const t=D.templates.find(x=>x.id==m);return {title:t?t.title||'':'',lines:(t&&t.lines!=null?t.lines:DEF[m]).split('\n').map(s=>s.trim()).filter(Boolean).map(l=>{const[a,b]=l.split('|');return{l:a.trim(),o:b?b.split(',').map(s=>s.trim()):null}})}};
+const canBr=b=>me.admin||me.br.includes(b);
+const canEdit=b=>me.admin||(me.role=='editor'&&canBr(b));
+const vis=()=>D.members.filter(m=>canBr(m.branch));
+const act=()=>vis().filter(m=>!m.archived);
+const recOf=(m,mid)=>D.records.find(r=>r.id==rid(m,mid,perOf(m)));
+const done=r=>r&&Object.values(r.v||{}).some(x=>String(x).trim());
+const branches=()=>[...new Set(vis().map(m=>m.branch).filter(Boolean))].sort();
+const typ=m=>m.official=='du-bi'?'Dự bị':'Chính thức';
+function toast(t){S.msg=t;render();setTimeout(()=>{S.msg='';render()},3000)}
+function save(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+const wr=(col,id,o)=>api('set',{c:col,id,o}).then(load).catch(e=>{toast('Lỗi lưu: '+e.message);throw e});
+
+
+function sync(){}
+
+function nav(){
+ const it=(v,t)=>`<a class="${S.view==v?'on':''}" onclick="go('${v}')">${t}</a>`;
+ $('side').innerHTML=`<h1>HỆ THỐNG QUẢN LÝ SINH HOẠT VÀ ĐÁNH GIÁ ĐẢNG VIÊN</h1>${it('dash','▣ Trang chủ – Dashboard')}<small>Nghiệp vụ</small>`+Object.keys(MODS).map((k,i)=>it(k,(i+1)+'. '+MODS[k].n)).join('')+`<small>Quản lý</small>${it('members','6. Danh sách và hồ sơ đảng viên')}${it('report','Báo cáo – Xuất tệp')}`+(me.admin?`<small>Quản trị</small>${it('tpl','Biểu mẫu')}${it('users','Tài khoản và phân quyền')}${it('backup','Sao lưu dữ liệu')}`:'')+`<small style="color:#f6e7c1;text-transform:none">${esc(me.name)} · ${me.admin?'Quản trị viên':me.role=='editor'?'Cập nhật':me.role=='viewer'?'Chỉ xem':'Chưa cấp quyền'}</small>`;
+}
+function go(v){S.view=v;S.mid=null;S.q='';S.st='';S.del=null;side.classList.remove('open');render()}
+function render(){
+ if(!me.id){loginView();return}nav();const M=$('main');
+ if(!me.role){const r=D.requests.find(x=>x.id==me.id);M.innerHTML=`<h2>Đăng ký quyền truy cập</h2><div class="card">${r?'<p>Đề nghị của đồng chí đã được gửi. Vui lòng chờ quản trị viên cấp quyền.</p>':`<label>Họ và tên</label><input id="rq_n" value="${esc(me.name)}"><label>Chi bộ / cơ quan đề nghị truy cập</label><input id="rq_b"><p><button class="b" onclick="reqAcc()">Gửi đề nghị</button></p>`}</div>`;return}
+ const v=S.view;let h='';
+ if(v=='dash')h=dash();else if(MODS[v])h=S.mid?form(v):modList(v);else if(v=='members')h=S.mid?prof():memList();else if(v=='report')h=report();else if(me.admin&&v=='tpl')h=tplView();else if(me.admin&&v=='users')h=usersView();else if(me.admin&&v=='backup')h=backup();
+ const f=document.activeElement&&document.activeElement.id,pos=f&&document.activeElement.selectionStart;
+ M.innerHTML=(S.msg?`<div class="card np" style="border-color:var(--gold)">${esc(S.msg)}</div>`:'')+h;
+ if(f&&$(f)&&$(f).tagName=='INPUT'&&f=='q'){$(f).focus();try{$(f).setSelectionRange(pos,pos)}catch(e){}}
+}
+function reqAcc(){const n=$('rq_n').value.trim(),b=$('rq_b').value.trim();if(!n)return;wr('requests',me.id,{name:n,branch:b,ts:Date.now()})}
+
+function dash(){
+ const a=act(),off=a.filter(m=>m.official!='du-bi').length;
+ let h=`<h2>Trang chủ</h2><div class="grid"><div class="stat"><b>${a.length}</b>Tổng số đảng viên</div><div class="stat"><b>${off}</b>Chính thức</div><div class="stat"><b>${a.length-off}</b>Dự bị</div><div class="stat"><b>${vis().length-a.length}</b>Lưu trữ</div></div><h3 style="margin-top:18px">Tiến độ các nghiệp vụ</h3><div class="card">`;
+ for(const k in MODS){const n=a.filter(m=>done(recOf(k,m.id))).length,p=a.length?Math.round(n*100/a.length):0;h+=`<p style="margin:8px 0 3px"><a class="nm" onclick="go('${k}')">${MODS[k].n}</a> <span class="mut">(${perLbl(k)}) – ${n}/${a.length}</span></p><div class="bar"><i style="width:${p}%"></i></div>`}
+ h+=`</div><h3>Theo chi bộ</h3><div class="card wrap"><table><tr><th>Chi bộ</th><th>Tổng số</th><th>Chính thức</th><th>Dự bị</th></tr>`+branches().map(b=>{const x=a.filter(m=>m.branch==b);return`<tr><td>${esc(b)}</td><td>${x.length}</td><td>${x.filter(m=>m.official!='du-bi').length}</td><td>${x.filter(m=>m.official=='du-bi').length}</td></tr>`}).join('')+`</table></div>`;
+ return h+(a.length?'':'<p class="mut">Chưa có dữ liệu. Vào mục “Danh sách và hồ sơ đảng viên” để thêm hoặc nhập từ Excel.</p>');
+}
+function perCtl(k){
+ const t=MODS[k].p;return `<div class="row np"><div>${t=='month'?`<label>Tháng</label><input type="month" value="${S.m}" onchange="S.m=this.value||S.m;render()">`:`<label>Năm</label><input type="number" value="${S.y}" onchange="S.y=this.value||S.y;render()">`}</div>`+(t=='ky'?`<div><label>Kỳ kiểm tra</label><select onchange="S.k=this.value;render()">${KY.map((x,i)=>`<option value="${i}" ${S.k==i?'selected':''}>${x}</option>`).join('')}</select></div>`:'')+`</div>`;
+}
+function filt(list,k){
+ return list.filter(m=>(!S.q||(m.name||'').toLowerCase().includes(S.q.toLowerCase()))&&(!S.br||m.branch==S.br)&&(!S.st||(k?(S.st=='done'?done(recOf(k,m.id)):!done(recOf(k,m.id))):(S.st=='arch'?m.archived:S.st==m.official))));
+}
+function flt(k){return `<div class="row np"><div><label>Tìm theo tên</label><input id="q" value="${esc(S.q)}" oninput="S.q=this.value;render()"></div><div><label>Chi bộ</label><select onchange="S.br=this.value;render()"><option value="">Tất cả</option>${branches().map(b=>`<option ${S.br==b?'selected':''}>${esc(b)}</option>`).join('')}</select></div><div><label>Lọc</label><select onchange="S.st=this.value;render()"><option value="">Tất cả</option>${k?`<option value="done" ${S.st=='done'?'selected':''}>Đã hoàn thành</option><option value="no" ${S.st=='no'?'selected':''}>Chưa hoàn thành</option>`:`<option value="chinh-thuc" ${S.st=='chinh-thuc'?'selected':''}>Chính thức</option><option value="du-bi" ${S.st=='du-bi'?'selected':''}>Dự bị</option><option value="arch" ${S.st=='arch'?'selected':''}>Lưu trữ</option>`}</select></div></div>`}
+function modList(k){
+ const L=filt(act(),k);
+ return `<h2>${MODS[k].n}</h2><div class="card">${perCtl(k)}${flt(k)}</div><div class="card wrap"><p class="mut">${L.length} đảng viên – ${perLbl(k)}. Nhấn vào tên để mở hồ sơ và biểu mẫu.</p><table><tr><th>Họ và tên</th><th>Chi bộ</th><th>Loại</th><th>Tình trạng</th></tr>`+L.map(m=>{const r=recOf(k,m.id);return`<tr><td><a class="nm" onclick="S.mid='${m.id}';render()">${esc(m.name)}</a></td><td>${esc(m.branch)}</td><td>${typ(m)}</td><td>${r&&r.locked?'<span class="tag lk">Đã khóa</span>':done(r)?'<span class="tag ok">Đã lưu</span>':'<span class="tag no">Chưa thực hiện</span>'}</td></tr>`}).join('')+`</table></div>`;
+}
+function form(k){
+ const m=D.members.find(x=>x.id==S.mid);if(!m||!canBr(m.branch)){S.mid=null;return modList(k)}
+ const p=perOf(k),r=recOf(k,m.id)||{v:{},hist:[]},T=tplOf(k),ed=canEdit(m.branch)&&!r.locked;
+ let h=`<h2>${MODS[k].n}</h2><p class="np"><button class="b o" onclick="S.mid=null;render()">← Quay lại danh sách</button></p><div class="card"><b>${esc(m.name)}</b> · ${esc(m.branch)} · ${typ(m)}<br><span class="mut">Ngày sinh: ${esc(m.dob)} · Ngày vào Đảng: ${esc(m.joinDate)} · Kỳ: ${perLbl(k)}</span>${r.locked?'<br><span class="tag lk">Hồ sơ đã khóa sau phê duyệt</span>':''}</div>`;
+ if(k=='m221'&&!T.lines.length)return h+`<div class="card">Biểu mẫu Mẫu 221 chưa được thiết lập. Quản trị viên cần nhập nội dung theo biểu mẫu chính thức tại mục “Biểu mẫu” (hệ thống không tự soạn nội dung hoặc số hiệu văn bản).</div>`;
+ h+=`<div class="card">${T.title?`<h3 style="color:var(--red);margin-top:0">${esc(T.title)}</h3>`:''}`+T.lines.map((f,i)=>`<label>${esc(f.l)}</label>`+(f.o?`<select id="f${i}" ${ed?'':'disabled'}><option value=""></option>${f.o.map(o=>`<option ${r.v[f.l]==o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<textarea id="f${i}" ${ed?'':'disabled'}>${esc(r.v[f.l]||'')}</textarea>`)).join('');
+ h+=`<p class="np">${ed?`<button class="b" onclick="saveRec('${k}','${m.id}')">Lưu</button> `:''}${me.admin&&r.v&&Object.keys(r.v).length?`<button class="b g" onclick="lockRec('${k}','${m.id}')">${r.locked?'Mở khóa hồ sơ':'Phê duyệt và khóa'}</button> `:''}<button class="b o" onclick="window.print()">In</button></p></div>`;
+ return h+`<div class="card"><b>Lịch sử chỉnh sửa</b>`+((r.hist||[]).slice().reverse().map(x=>`<div class="mut">${new Date(x.t).toLocaleString('vi-VN')} – ${esc(x.n)} – ${esc(x.a)}</div>`).join('')||'<div class="mut">Chưa có.</div>')+`</div>`;
+}
+function saveRec(k,mid){
+ const m=D.members.find(x=>x.id==mid);if(!canEdit(m.branch))return;const p=perOf(k),old=recOf(k,mid),v={};
+ tplOf(k).lines.forEach((f,i)=>v[f.l]=$('f'+i).value);
+ wr('records',rid(k,mid,p),{mod:k,mid,per:p,v,locked:false,ts:Date.now(),hist:[...(old?old.hist||[]:[]),{t:Date.now(),n:me.name,a:'Lưu'}].slice(-30)}).then(()=>toast('Đã lưu hồ sơ.'));
+}
+function lockRec(k,mid){const r=recOf(k,mid);if(!r||!me.admin)return;const l=!r.locked;wr('records',r.id,{mod:r.mod,mid:r.mid,per:r.per,v:r.v,locked:l,ts:Date.now(),hist:[...(r.hist||[]),{t:Date.now(),n:me.name,a:l?'Phê duyệt và khóa':'Mở khóa'}].slice(-30)})}
+
+function memList(){
+ const L=filt(vis());
+ return `<h2>Danh sách và hồ sơ đảng viên</h2>`+(me.role!='viewer'?`<div class="card np"><button class="b" onclick="S.mid='new';render()">+ Thêm đảng viên</button> <button class="b g" onclick="$('xl').click()">Nhập từ Excel</button> <button class="b o" onclick="xlTpl()">Tải tệp Excel mẫu</button><input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden onchange="xlImp(this.files[0])"></div>`:'')+`<div class="card">${flt()}</div><div class="card wrap"><p class="mut">${L.length} hồ sơ</p><table><tr><th>Họ và tên</th><th>Chi bộ</th><th>Loại</th><th>Trạng thái</th></tr>`+L.map(m=>`<tr><td><a class="nm" onclick="S.mid='${m.id}';render()">${esc(m.name)}</a></td><td>${esc(m.branch)}</td><td>${typ(m)}</td><td>${m.archived?'<span class="tag">Lưu trữ</span>':'<span class="tag ok">Đang sinh hoạt</span>'}</td></tr>`).join('')+`</table></div>`;
+}
+function prof(){
+ const n=S.mid=='new',m=n?{branch:me.admin?'':me.br[0]||''}:D.members.find(x=>x.id==S.mid);if(!m||(!n&&!canBr(m.branch))){S.mid=null;return memList()}
+ const ed=n||canEdit(m.branch),i=(id,l,v,t)=>`<div><label>${l}</label><input id="${id}" type="${t||'text'}" value="${esc(v)}" ${ed?'':'disabled'}></div>`;
+ return `<h2>${n?'Thêm đảng viên':'Hồ sơ gốc đảng viên'}</h2><p class="np"><button class="b o" onclick="S.mid=null;S.del=null;render()">← Quay lại</button></p><div class="card"><div class="row">${i('p_n','Họ và tên',m.name||'')}${i('p_d','Ngày sinh',m.dob||'','date')}${i('p_j','Ngày vào Đảng',m.joinDate||'','date')}</div><div class="row">${i('p_b','Chi bộ',m.branch||'')}${i('p_u','Cơ quan / đơn vị',m.unit||'')}${i('p_r','Chức vụ',m.role||'')}<div><label>Loại đảng viên</label><select id="p_t" ${ed?'':'disabled'}><option value="chinh-thuc">Chính thức</option><option value="du-bi" ${m.official=='du-bi'?'selected':''}>Dự bị</option></select></div></div><label>Ghi chú</label><textarea id="p_o" ${ed?'':'disabled'}>${esc(m.note||'')}</textarea><p class="np">${ed?`<button class="b" onclick="saveMem('${n?'':m.id}')">Lưu hồ sơ</button> `:''}${!n&&ed?`<button class="b g" onclick="arch('${m.id}',${!m.archived})">${m.archived?'Khôi phục':'Lưu trữ'}</button> `:''}${!n&&me.admin?`<button class="b o" onclick="delMem('${m.id}')">${S.del==m.id?'Nhấn lần nữa để xác nhận xóa':'Xóa'}</button>`:''}</p></div>`+(n?'':`<div class="card"><b>Các bản ghi đã lưu của đảng viên này</b>`+(D.records.filter(r=>r.mid==m.id).sort((a,b)=>b.per.localeCompare(a.per)).map(r=>`<div>${esc(MODS[r.mod]?.n)} – ${esc(r.per)} ${r.locked?'<span class="tag lk">Khóa</span>':''}</div>`).join('')||'<div class="mut">Chưa có.</div>')+'</div>');
+}
+function saveMem(id){
+ const o={name:$('p_n').value.trim(),dob:$('p_d').value,joinDate:$('p_j').value,branch:$('p_b').value.trim(),unit:$('p_u').value.trim(),role:$('p_r').value.trim(),official:$('p_t').value,note:$('p_o').value};
+ if(!o.name||!o.branch)return toast('Cần nhập họ tên và chi bộ.');if(!canEdit(o.branch))return toast('Đồng chí không có quyền ở chi bộ này.');
+ const {id:_i,...old}=id?D.members.find(x=>x.id==id):{};const nid=id||'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+ wr('members',nid,{...old,...o,archived:!!old.archived}).then(()=>{S.mid=null;toast('Đã lưu hồ sơ.')});
+}
+function arch(id,a){const m=D.members.find(x=>x.id==id),{id:_,...o}=m;wr('members',id,{...o,archived:a}).then(()=>{S.mid=null})}
+function delMem(id){if(S.del!=id){S.del=id;return render()}const hasR=D.records.some(r=>r.mid==id);if(hasR)return toast('Hồ sơ đã có bản ghi nghiệp vụ, hãy lưu trữ thay vì xóa.');del('members',id).then(()=>{S.mid=null;S.del=null;toast('Đã xóa.')})}
+const XH=['Họ và tên','Ngày sinh','Ngày vào Đảng','Loại đảng viên','Chi bộ','Cơ quan','Chức vụ'];
+function xlTpl(){const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([XH,['(Họ tên)','1980-01-31','2010-05-19','Chính thức','(Tên chi bộ)','','']]),'DanhSach');save(new Blob([XLSX.write(w,{type:'array',bookType:'xlsx'})]),'mau-danh-sach-dang-vien.xlsx')}
+async function xlImp(f){
+ if(!f)return;const w=XLSX.read(await f.arrayBuffer(),{type:'array'}),rows=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{defval:''});let n=0,sk=0;
+ const dt=x=>typeof x=='number'?(d=>d?`${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`:'')(XLSX.SSF.parse_date_code(x)):String(x).trim();
+ for(const r of rows){const name=String(r['Họ và tên']||'').trim(),br=String(r['Chi bộ']||me.br[0]||'').trim(),dob=dt(r['Ngày sinh']||'');
+  if(!name||!br||!canEdit(br)||D.members.some(m=>m.name==name&&m.dob==dob&&m.branch==br)){sk++;continue}
+  await api('set',{c:'members',id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),o:{name,dob,joinDate:dt(r['Ngày vào Đảng']||''),branch:br,unit:String(r['Cơ quan']||''),role:String(r['Chức vụ']||''),official:/dự bị/i.test(r['Loại đảng viên'])?'du-bi':'chinh-thuc',archived:false,note:''}});n++}
+ await load();
+ toast(`Đã nhập ${n} đảng viên; bỏ qua ${sk} dòng (thiếu thông tin, trùng hoặc ngoài phạm vi quyền).`);
+}
+
+function report(){
+ const k=S.rk||'chibo';S.rk=k;const L=filt(act(),k),dn=L.filter(m=>done(recOf(k,m.id))).length;
+ return `<h2>Báo cáo – Xuất tệp</h2><div class="card"><label>Nghiệp vụ</label><select onchange="S.rk=this.value;render()">${Object.keys(MODS).map(x=>`<option value="${x}" ${x==k?'selected':''}>${MODS[x].n}</option>`).join('')}</select>${perCtl(k)}${flt(k)}</div><div class="grid"><div class="stat"><b>${L.length}</b>Đảng viên</div><div class="stat"><b>${dn}</b>Đã hoàn thành</div><div class="stat"><b>${L.length-dn}</b>Chưa hoàn thành</div></div><div class="card np" style="margin-top:12px"><button class="b" onclick="expXl('${k}')">Xuất Excel</button> <button class="b g" onclick="expDoc('${k}')">Xuất Word (tổng hợp nhận xét)</button> <button class="b o" onclick="window.print()">In / lưu PDF</button></div><div class="card wrap"><table><tr><th>Họ và tên</th><th>Chi bộ</th><th>Tình trạng</th></tr>`+L.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.branch)}</td><td>${done(recOf(k,m.id))?'Đã hoàn thành':'Chưa hoàn thành'}</td></tr>`).join('')+`</table></div>`;
+}
+function expXl(k){const L=filt(act(),k),T=tplOf(k).lines;const a=[['STT','Họ và tên','Chi bộ','Loại','Tình trạng',...T.map(f=>f.l)]];L.forEach((m,i)=>{const r=recOf(k,m.id);a.push([i+1,m.name,m.branch,typ(m),done(r)?'Đã hoàn thành':'Chưa hoàn thành',...T.map(f=>r?.v?.[f.l]||'')])});const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet(a),'BaoCao');save(new Blob([XLSX.write(w,{type:'array',bookType:'xlsx'})]),`bao-cao-${k}-${perOf(k)}.xlsx`)}
+function expDoc(k){const T=tplOf(k).lines;let h=`<html xmlns:w="urn:schemas-microsoft-com:office:word"><meta charset="utf-8"><body style="font-family:'Times New Roman';font-size:14pt"><h2 style="text-align:center">TỔNG HỢP ${esc(MODS[k].n.toUpperCase())}</h2><p style="text-align:center">${esc(perLbl(k))}</p>`;
+ filt(act(),k).forEach((m,i)=>{const r=recOf(k,m.id);if(!done(r))return;h+=`<h3>${i+1}. ${esc(m.name)} – ${esc(m.branch)}</h3>`+T.map(f=>r.v[f.l]?`<p><b>${esc(f.l)}:</b> ${esc(r.v[f.l]).replace(/\n/g,'<br>')}</p>`:'').join('')});
+ save(new Blob([h+'</body></html>'],{type:'application/msword'}),`tong-hop-${k}-${perOf(k)}.doc`)}
+
+function tplView(){
+ const k=S.tk||'chibo';S.tk=k;const T=tplOf(k),raw=(D.templates.find(x=>x.id==k)||{}).lines??DEF[k];
+ return `<h2>Biểu mẫu điện tử</h2><div class="card"><label>Nghiệp vụ</label><select onchange="S.tk=this.value;render()">${Object.keys(MODS).map(x=>`<option value="${x}" ${x==k?'selected':''}>${MODS[x].n}</option>`).join('')}</select><label>Tiêu đề / số hiệu biểu mẫu (nhập theo biểu mẫu chính thức)</label><input id="t_t" value="${esc(T.title)}"><label>Các mục của biểu mẫu – mỗi dòng một mục; mục lựa chọn viết dạng: Tên mục|Lựa chọn 1,Lựa chọn 2</label><textarea id="t_l" style="min-height:220px">${esc(raw)}</textarea><p><button class="b" onclick="saveTpl('${k}')">Lưu biểu mẫu</button> <button class="b g" onclick="copyTpl('${k}')">Nhân bản sang nghiệp vụ khác…</button></p><div id="cp"></div>${k=='m221'?'<p class="mut">Mẫu 221: chỉ nhập đúng nội dung và số hiệu theo biểu mẫu chính thức do cấp có thẩm quyền ban hành.</p>':''}</div>`;
+}
+function saveTpl(k){wr('templates',k,{title:$('t_t').value.trim(),lines:$('t_l').value}).then(()=>toast('Đã lưu biểu mẫu.'))}
+function copyTpl(k){$('cp').innerHTML='Sao chép sang: '+Object.keys(MODS).filter(x=>x!=k).map(x=>`<button class="b o" onclick="doCopy('${k}','${x}')">${MODS[x].n}</button> `).join('')}
+function doCopy(a,b){wr('templates',b,{title:$('t_t').value.trim(),lines:$('t_l').value}).then(()=>{S.tk=b;toast('Đã nhân bản; có thể chỉnh sửa tiếp.')})}
+
+function usersView(){
+ return `<h2>Tài khoản và phân quyền</h2><div class="card"><b>Đề nghị cấp quyền đang chờ</b>`+(D.requests.filter(r=>!D.access.some(a=>a.id==r.id)).map(r=>`<div class="row" style="margin:8px 0"><div>${esc(r.name)}<br><span class="mut">Đề nghị: ${esc(r.branch)}</span></div><div><input id="ab_${r.id}" placeholder="Chi bộ được giao (cách nhau dấu phẩy)" value="${esc(r.branch)}"></div><div><select id="ar_${r.id}"><option value="editor">Cập nhật</option><option value="viewer">Chỉ xem</option></select></div><button class="b" onclick="grant('${r.id}','${esc(r.name)}')">Cấp quyền</button></div>`).join('')||'<div class="mut">Không có.</div>')+`</div><div class="card wrap"><b>Tài khoản đã cấp quyền</b><table><tr><th>Họ tên</th><th>Quyền</th><th>Phạm vi chi bộ</th><th></th></tr>`+D.access.map(a=>`<tr><td>${esc(a.name)}</td><td>${a.role=='editor'?'Cập nhật':'Chỉ xem'}</td><td>${esc((a.branches||[]).join(', '))}</td><td><button class="b o" onclick="del('access','${a.id}')">Thu hồi</button></td></tr>`).join('')+`</table></div>`;
+}
+function grant(id,name){wr('access',id,{name,role:$('ar_'+id).value,branches:$('ab_'+id).value.split(',').map(s=>s.trim()).filter(Boolean)})}
+function backup(){return `<h2>Sao lưu dữ liệu</h2><div class="card"><p>Tải toàn bộ danh sách, hồ sơ nghiệp vụ, biểu mẫu và phân quyền về máy dưới dạng tệp JSON.</p><button class="b" onclick="save(new Blob([JSON.stringify({at:new Date().toISOString(),...D},null,1)],{type:'application/json'}),'sao-luu-dang-vien-'+new Date().toISOString().slice(0,10)+'.json')">Tải bản sao lưu về máy</button> <button class="b g" onclick="api('backup').then(()=>toast('Đã tạo bản sao lưu trong Google Drive.')).catch(e=>toast(e.message))">Sao lưu vào Google Drive</button></div>`}
+</script></body></html>
