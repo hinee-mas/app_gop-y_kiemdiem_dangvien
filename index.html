@@ -3,7 +3,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hệ thống quản lý sinh hoạt và đánh giá đảng viên</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://accounts.google.com/gsi/client" async defer onload="boot()"></script>
 <style>
 :root{--red:#7a0f1f;--red2:#5a0a16;--gold:#d4a017;--bg:#faf6ee;--card:#fff;--tx:#2a1a1a;--mut:#7a6a6a;--bd:#e6dcc8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1416;--card:#2a1d20;--tx:#f3e9e4;--mut:#b9a6a0;--bd:#4a3438}}
@@ -48,16 +47,19 @@ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,
 const now=new Date(),D={members:[],records:[],templates:[],access:[],requests:[]};
 const S={view:'dash',q:'',br:'',st:'',mid:null,m:now.toISOString().slice(0,7),y:String(now.getFullYear()),k:'0',msg:'',del:null};
 /* ===== CẤU HÌNH – điền 2 giá trị sau khi cài đặt (xem hướng dẫn) ===== */
-const CFG={CLIENT_ID:'DÁN_CLIENT_ID_GOOGLE_VÀO_ĐÂY',API:'https://script.google.com/macros/s/AKfycbzC4Q8ILKIUrZG7gpb0ARJkuT6jZAUvFzKon6aC1jCX-wh5c_NKlrC0wVQzFHQ13yC3/exec'};
+const CFG={API:'DÁN_URL_APPS_SCRIPT_VÀO_ĐÂY'};
 let TOK=null,me={id:null,name:'',admin:false,role:null,br:[]};
 async function api(a,p={}){const r=await fetch(CFG.API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a,t:TOK,...p})});const j=await r.json();if(j.err)throw new Error(j.err);return j}
 async function load(){try{const j=await api('load');me.role=j.role;me.admin=j.role=='admin';me.br=j.branches||[];Object.assign(D,j.data);render()}catch(e){if(/token/i.test(e.message)){TOK=null;me.id=null;render()}else toast('Lỗi tải dữ liệu: '+e.message)}}
 const del=(c,id)=>api('del',{c,id}).then(load).catch(e=>{toast('Lỗi: '+e.message);throw e});
-function loginView(){$('side').innerHTML='<h1>HỆ THỐNG QUẢN LÝ SINH HOẠT VÀ ĐÁNH GIÁ ĐẢNG VIÊN</h1>';$('main').innerHTML='<h2>Đăng nhập</h2><div class="card"><p>Vui lòng đăng nhập bằng tài khoản Gmail đã được cấp quyền. Nếu đăng nhập lần đầu, đồng chí gửi đề nghị cấp quyền sau khi vào hệ thống.</p><div id="gbtn"></div></div>';if(window.google&&google.accounts)google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',locale:'vi'})}
+function loginView(){$('side').innerHTML='<h1>HỆ THỐNG QUẢN LÝ SINH HOẠT VÀ ĐÁNH GIÁ ĐẢNG VIÊN</h1>';$('main').innerHTML='<h2>Đăng nhập</h2><div class="card" style="max-width:420px"><label>Tên đăng nhập</label><input id="lu" autocomplete="username"><label>Mật khẩu</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==\'Enter\')doLogin()"><p id="lerr" style="color:#b00020"></p><p><button class="b" onclick="doLogin()">Đăng nhập</button></p><p class="mut">Tài khoản do quản trị viên cấp.</p></div>'}
+async function doLogin(){const u=$('lu').value,p=$('lp').value;try{const j=await api('login',{u,p});TOK=j.t;me.id=j.u;me.name=j.name;sessionStorage.setItem('dv',JSON.stringify({t:TOK,u:j.u,n:j.name}));$('main').textContent='Đang tải dữ liệu…';await load()}catch(e){$('lerr').textContent=e.message}}
+function logout(){TOK=null;me.id=null;me.role=null;me.admin=false;sessionStorage.removeItem('dv');render()}
+async function chpw(){const o=prompt('Mật khẩu hiện tại:');if(!o)return;const n=prompt('Mật khẩu mới (từ 8 ký tự):');if(!n)return;try{await api('passwd',{old:o,p:n});toast('Đã đổi mật khẩu.')}catch(e){toast(e.message)}}
 function boot(){
- if(/^DÁN/.test(CFG.CLIENT_ID)||/^DÁN/.test(CFG.API)){$('main').innerHTML='<div class="card"><b>Chưa cấu hình.</b> Mở tệp index.html, điền CLIENT_ID và URL Apps Script ở mục CFG theo hướng dẫn cài đặt.</div>';return}
- google.accounts.id.initialize({client_id:CFG.CLIENT_ID,callback:async r=>{TOK=r.credential;const b=r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'),p=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))));me.id=p.email.toLowerCase();me.name=p.name||p.email;$('main').textContent='Đang tải dữ liệu…';await load()}});
- loginView();setInterval(()=>{if(TOK&&!S.mid)load()},60000);
+ if(/^DÁN/.test(CFG.API)){$('main').innerHTML='<div class="card"><b>Chưa cấu hình.</b> Mở tệp index.html, điền URL Apps Script vào mục CFG theo hướng dẫn cài đặt.</div>';return}
+ const s=sessionStorage.getItem('dv');if(s){try{const o=JSON.parse(s);TOK=o.t;me.id=o.u;me.name=o.n;load()}catch(e){loginView()}}else loginView();
+ setInterval(()=>{if(TOK&&!S.mid)load()},60000);
 }
 const perOf=m=>MODS[m].p=='month'?S.m:MODS[m].p=='year'?S.y:S.y+'-K'+S.k;
 const perLbl=m=>MODS[m].p=='month'?'tháng '+S.m.split('-').reverse().join('/'):MODS[m].p=='year'?'năm '+S.y:KY[S.k]+' '+S.y;
@@ -80,7 +82,7 @@ function sync(){}
 
 function nav(){
  const it=(v,t)=>`<a class="${S.view==v?'on':''}" onclick="go('${v}')">${t}</a>`;
- $('side').innerHTML=`<h1>HỆ THỐNG QUẢN LÝ SINH HOẠT VÀ ĐÁNH GIÁ ĐẢNG VIÊN</h1>${it('dash','▣ Trang chủ – Dashboard')}<small>Nghiệp vụ</small>`+Object.keys(MODS).map((k,i)=>it(k,(i+1)+'. '+MODS[k].n)).join('')+`<small>Quản lý</small>${it('members','6. Danh sách và hồ sơ đảng viên')}${it('report','Báo cáo – Xuất tệp')}`+(me.admin?`<small>Quản trị</small>${it('tpl','Biểu mẫu')}${it('users','Tài khoản và phân quyền')}${it('backup','Sao lưu dữ liệu')}`:'')+`<small style="color:#f6e7c1;text-transform:none">${esc(me.name)} · ${me.admin?'Quản trị viên':me.role=='editor'?'Cập nhật':me.role=='viewer'?'Chỉ xem':'Chưa cấp quyền'}</small>`;
+ $('side').innerHTML=`<h1>HỆ THỐNG QUẢN LÝ SINH HOẠT VÀ ĐÁNH GIÁ ĐẢNG VIÊN</h1>${it('dash','▣ Trang chủ – Dashboard')}<small>Nghiệp vụ</small>`+Object.keys(MODS).map((k,i)=>it(k,(i+1)+'. '+MODS[k].n)).join('')+`<small>Quản lý</small>${it('members','6. Danh sách và hồ sơ đảng viên')}${it('report','Báo cáo – Xuất tệp')}`+(me.admin?`<small>Quản trị</small>${it('tpl','Biểu mẫu')}${it('users','Tài khoản và phân quyền')}${it('backup','Sao lưu dữ liệu')}`:'')+`<small style="color:#f6e7c1;text-transform:none">${esc(me.name)} · ${me.admin?'Quản trị viên':me.role=='editor'?'Cập nhật':me.role=='viewer'?'Chỉ xem':'Chưa cấp quyền'}</small><a onclick="chpw()">Đổi mật khẩu</a><a onclick="logout()">Đăng xuất</a>`;
 }
 function go(v){S.view=v;S.mid=null;S.q='';S.st='';S.del=null;side.classList.remove('open');render()}
 function render(){
@@ -175,8 +177,11 @@ function copyTpl(k){$('cp').innerHTML='Sao chép sang: '+Object.keys(MODS).filte
 function doCopy(a,b){wr('templates',b,{title:$('t_t').value.trim(),lines:$('t_l').value}).then(()=>{S.tk=b;toast('Đã nhân bản; có thể chỉnh sửa tiếp.')})}
 
 function usersView(){
- return `<h2>Tài khoản và phân quyền</h2><div class="card"><b>Đề nghị cấp quyền đang chờ</b>`+(D.requests.filter(r=>!D.access.some(a=>a.id==r.id)).map(r=>`<div class="row" style="margin:8px 0"><div>${esc(r.name)}<br><span class="mut">Đề nghị: ${esc(r.branch)}</span></div><div><input id="ab_${r.id}" placeholder="Chi bộ được giao (cách nhau dấu phẩy)" value="${esc(r.branch)}"></div><div><select id="ar_${r.id}"><option value="editor">Cập nhật</option><option value="viewer">Chỉ xem</option></select></div><button class="b" onclick="grant('${r.id}','${esc(r.name)}')">Cấp quyền</button></div>`).join('')||'<div class="mut">Không có.</div>')+`</div><div class="card wrap"><b>Tài khoản đã cấp quyền</b><table><tr><th>Họ tên</th><th>Quyền</th><th>Phạm vi chi bộ</th><th></th></tr>`+D.access.map(a=>`<tr><td>${esc(a.name)}</td><td>${a.role=='editor'?'Cập nhật':'Chỉ xem'}</td><td>${esc((a.branches||[]).join(', '))}</td><td><button class="b o" onclick="del('access','${a.id}')">Thu hồi</button></td></tr>`).join('')+`</table></div>`;
+ const RL={admin:'Quản trị viên',editor:'Cập nhật',viewer:'Chỉ xem'};
+ return `<h2>Tài khoản và phân quyền</h2><div class="card"><b>Tạo hoặc cập nhật tài khoản</b><div class="row"><div><label>Tên đăng nhập (không dấu)</label><input id="u_u"></div><div><label>Họ và tên</label><input id="u_n"></div><div><label>Mật khẩu (từ 8 ký tự; để trống nếu giữ nguyên)</label><input id="u_p" type="password" autocomplete="new-password"></div></div><div class="row"><div><label>Quyền</label><select id="u_r"><option value="editor">Cập nhật</option><option value="viewer">Chỉ xem</option><option value="admin">Quản trị viên</option></select></div><div><label>Chi bộ được giao (cách nhau dấu phẩy)</label><input id="u_b"></div><button class="b" onclick="saveUser()">Lưu tài khoản</button></div></div><div class="card wrap"><table><tr><th>Tài khoản</th><th>Họ tên</th><th>Quyền</th><th>Chi bộ</th><th></th></tr>`+D.access.map(a=>`<tr><td>${esc(a.id)}</td><td>${esc(a.name)}</td><td>${RL[a.role]||''}</td><td>${esc((a.branches||[]).join(', '))}</td><td><button class="b o" onclick="fillU('${esc(a.id)}')">Sửa</button> <button class="b o" onclick="del('access','${esc(a.id)}')">Xóa</button></td></tr>`).join('')+`</table></div>`;
 }
-function grant(id,name){wr('access',id,{name,role:$('ar_'+id).value,branches:$('ab_'+id).value.split(',').map(s=>s.trim()).filter(Boolean)})}
+function fillU(id){const a=D.access.find(x=>x.id==id);$('u_u').value=a.id;$('u_n').value=a.name||'';$('u_r').value=a.role;$('u_b').value=(a.branches||[]).join(', ');$('u_p').value=''}
+function saveUser(){api('saveuser',{u:$('u_u').value,name:$('u_n').value,role:$('u_r').value,branches:$('u_b').value.split(',').map(x=>x.trim()).filter(Boolean),p:$('u_p').value}).then(load).then(()=>toast('Đã lưu tài khoản.')).catch(e=>toast(e.message))}
 function backup(){return `<h2>Sao lưu dữ liệu</h2><div class="card"><p>Tải toàn bộ danh sách, hồ sơ nghiệp vụ, biểu mẫu và phân quyền về máy dưới dạng tệp JSON.</p><button class="b" onclick="save(new Blob([JSON.stringify({at:new Date().toISOString(),...D},null,1)],{type:'application/json'}),'sao-luu-dang-vien-'+new Date().toISOString().slice(0,10)+'.json')">Tải bản sao lưu về máy</button> <button class="b g" onclick="api('backup').then(()=>toast('Đã tạo bản sao lưu trong Google Drive.')).catch(e=>toast(e.message))">Sao lưu vào Google Drive</button></div>`}
+boot();
 </script></body></html>
