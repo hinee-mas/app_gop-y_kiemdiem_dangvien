@@ -211,7 +211,7 @@ function saveUser(){api('saveuser',{u:$('u_u').value,name:$('u_n').value,role:$(
 function backup(){return `<h2>Sao lưu dữ liệu</h2><div class="card"><p>Tải toàn bộ danh sách, hồ sơ nghiệp vụ, biểu mẫu và phân quyền về máy dưới dạng tệp JSON.</p><button class="b" onclick="save(new Blob([JSON.stringify({at:new Date().toISOString(),...D},null,1)],{type:'application/json'}),'sao-luu-dang-vien-'+new Date().toISOString().slice(0,10)+'.json')">Tải bản sao lưu về máy</button> <button class="b g" onclick="api('backup').then(()=>toast('Đã tạo bản sao lưu trong Google Drive.')).catch(e=>toast(e.message))">Sao lưu vào Google Drive</button></div>`}
 
 /* ===== KPI ĐẢNG VIÊN ===== */
-const ORG='THƯỜNG TRỰC ĐẢNG ỦY XÃ VĨNH GIA · AN GIANG',num=v=>parseFloat(String(v).replace(',','.'))||0,f2=n=>n.toFixed(2).replace('.',',');
+const ORG='THƯỜNG TRỰC HĐND XÃ VĨNH GIA · AN GIANG',num=v=>parseFloat(String(v).replace(',','.'))||0,f2=n=>n.toFixed(2).replace('.',',');
 const KT=()=>S.kp.mode=='tt'?{C:tplOf('kpi_tt').lines,T:[{l:'Kết quả thực hiện nhiệm vụ của tập thể (70 điểm)',o:['70']}]}:{C:tplOf('kpi_chung').lines,T:tplOf('kpi_truc').lines};
 function kpInit(id,mode,K){if(!S.kp||S.kp.id!=id){K=K||{};S.kp={id,mode,c:{...(K.c||{})},w:{...(K.w||{})},rows:(K.rows||[]).map(x=>({...x}))}}}
 function kc(i,v){S.kp.c[KT().C[i].l]=v;kpiSum()}
