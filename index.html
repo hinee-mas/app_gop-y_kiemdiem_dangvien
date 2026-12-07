@@ -48,7 +48,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,
 const now=new Date(),D={members:[],records:[],templates:[],access:[],requests:[],gopy:[]};
 const S={view:'dash',q:'',br:'',st:'',mid:null,m:now.toISOString().slice(0,7),y:String(now.getFullYear()),k:'0',msg:'',del:null};
 /* ===== CẤU HÌNH – điền 2 giá trị sau khi cài đặt (xem hướng dẫn) ===== */
-const CFG={API:'https://script.google.com/macros/library/d/1duQSP7tpvK0lsD44dbnMRecSRetRYArcxDGbLyYnBDEHaUZH4HCa6iFC/5'};
+const CFG={API:'https://script.google.com/macros/s/AKfycbyHxVD01KLARRQOYvMlcxka3wEZ63c5xk2h-zC6YMz_84m8YITLCYw4cnPqoiAPtRjW/exec'};
 let TOK=null,me={id:null,name:'',admin:false,role:null,br:[]};
 async function api(a,p={}){const r=await fetch(CFG.API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a,t:TOK,...p})});const j=await r.json();if(j.err)throw new Error(j.err);return j}
 async function load(){try{const j=await api('load');me.role=j.role;me.admin=j.role=='admin';me.br=j.branches||[];Object.assign(D,j.data);render()}catch(e){if(/token/i.test(e.message)){TOK=null;me.id=null;render()}else toast('Lỗi tải dữ liệu: '+e.message)}}
