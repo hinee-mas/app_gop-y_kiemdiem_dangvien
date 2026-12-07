@@ -40,14 +40,15 @@ a.nm{color:var(--red);font-weight:600;cursor:pointer;text-decoration:underline}.
 <nav id="side"></nav><div id="main">Đang tải dữ liệu…</div>
 <script>
 const MODS={chibo:{n:'Sinh hoạt chi bộ thường kỳ',p:'month'},capuy:{n:'Sinh hoạt cấp ủy thường kỳ',p:'month'},kiemtra:{n:'Kiểm tra chấp hành Điều lệ Đảng',p:'ky'},xeploai:{n:'Đánh giá, xếp loại đảng viên cuối năm',p:'year'},m221:{n:'Nhận xét đảng viên nơi cư trú – Mẫu 221',p:'year'}};
+const EXTRA={kpi_chung:'KPI – Nhóm tiêu chí chung (30 điểm)',kpi_truc:'KPI – Các trục kết quả (70 điểm)'};
 const COM='Ưu điểm\nHạn chế\nNguyên nhân\nKiến nghị\nKết luận';
-const DEF={chibo:'Tham dự sinh hoạt|Có mặt,Vắng có lý do,Vắng không lý do\nNhận xét\n'+COM,capuy:'Tham dự sinh hoạt|Có mặt,Vắng có lý do,Vắng không lý do\nNhận xét\n'+COM,kiemtra:'Nội dung kiểm tra\n'+COM,xeploai:'Bản tự kiểm điểm\nNhận xét của tập thể\n'+COM+'\nXếp loại|Hoàn thành xuất sắc nhiệm vụ,Hoàn thành tốt nhiệm vụ,Hoàn thành nhiệm vụ,Không hoàn thành nhiệm vụ',m221:''};
+const DEF={chibo:'Tham dự sinh hoạt|Có mặt,Vắng có lý do,Vắng không lý do\nNhận xét\n'+COM,capuy:'Tham dự sinh hoạt|Có mặt,Vắng có lý do,Vắng không lý do\nNhận xét\n'+COM,kiemtra:'Nội dung kiểm tra\n'+COM,xeploai:'Bản tự kiểm điểm\nNhận xét của tập thể\n'+COM+'\nXếp loại|Hoàn thành xuất sắc nhiệm vụ,Hoàn thành tốt nhiệm vụ,Hoàn thành nhiệm vụ,Không hoàn thành nhiệm vụ',m221:'',kpi_chung:'Về chính trị, tư tưởng|5\nVề phẩm chất đạo đức và ý thức tổ chức kỷ luật|5\nTác phong, lề lối làm việc; tinh thần đổi mới sáng tạo, dám nghĩ, dám làm, dám chịu trách nhiệm vì lợi ích chung|5\nNăng lực lãnh đạo, quản lý và chuyên môn, nghiệp vụ; khả năng đáp ứng yêu cầu thực thi nhiệm vụ; cải cách hành chính, chuyển đổi số|10\nVề tự phê bình và phê bình, tự soi, tự sửa; mức độ tín nhiệm, uy tín và khả năng quy tụ đoàn kết|5',kpi_truc:'Trục 1 – Thực hiện mục tiêu phát triển kinh tế - xã hội và nhiệm vụ chính trị được giao|15\nTrục 2 – Hoàn thiện thể chế, đẩy mạnh phân cấp, phân quyền gắn với kiểm tra, giám sát|10\nTrục 3 – Thúc đẩy phát triển khoa học, công nghệ, đổi mới sáng tạo và chuyển đổi số|10\nTrục 4 – Xây dựng Đảng và hệ thống chính trị trong sạch, vững mạnh; giữ gìn đoàn kết; phòng, chống tham nhũng, lãng phí, tiêu cực|15\nTrục 5 – Phát triển văn hóa, con người, bảo đảm an sinh xã hội, nâng cao đời sống nhân dân|10\nTrục 6 – Củng cố quốc phòng, an ninh, giữ vững ổn định chính trị - xã hội, nâng cao hiệu quả đối ngoại và hội nhập quốc tế|10'};
 const KY=['Quý I','Quý II','Quý III','Quý IV','6 tháng đầu năm','6 tháng cuối năm','Cả năm'];
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const now=new Date(),D={members:[],records:[],templates:[],access:[],requests:[]};
+const now=new Date(),D={members:[],records:[],templates:[],access:[],requests:[],gopy:[]};
 const S={view:'dash',q:'',br:'',st:'',mid:null,m:now.toISOString().slice(0,7),y:String(now.getFullYear()),k:'0',msg:'',del:null};
 /* ===== CẤU HÌNH – điền 2 giá trị sau khi cài đặt (xem hướng dẫn) ===== */
-const CFG={API:'https://script.google.com/macros/s/AKfycbyHxVD01KLARRQOYvMlcxka3wEZ63c5xk2h-zC6YMz_84m8YITLCYw4cnPqoiAPtRjW/exec'};
+const CFG={API:'DÁN_URL_APPS_SCRIPT_VÀO_ĐÂY'};
 let TOK=null,me={id:null,name:'',admin:false,role:null,br:[]};
 async function api(a,p={}){const r=await fetch(CFG.API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a,t:TOK,...p})});const j=await r.json();if(j.err)throw new Error(j.err);return j}
 async function load(){try{const j=await api('load');me.role=j.role;me.admin=j.role=='admin';me.br=j.branches||[];Object.assign(D,j.data);render()}catch(e){if(/token/i.test(e.message)){TOK=null;me.id=null;render()}else toast('Lỗi tải dữ liệu: '+e.message)}}
@@ -82,17 +83,17 @@ function sync(){}
 
 function nav(){
  const it=(v,t)=>`<a class="${S.view==v?'on':''}" onclick="go('${v}')">${t}</a>`;
- $('side').innerHTML=`<h1>HỆ THỐNG QUẢN LÝ SINH HOẠT VÀ ĐÁNH GIÁ ĐẢNG VIÊN</h1>${it('dash','▣ Trang chủ – Dashboard')}<small>Nghiệp vụ</small>`+Object.keys(MODS).map((k,i)=>it(k,(i+1)+'. '+MODS[k].n)).join('')+`<small>Quản lý</small>${it('members','6. Danh sách và hồ sơ đảng viên')}${it('report','Báo cáo – Xuất tệp')}`+(me.admin?`<small>Quản trị</small>${it('tpl','Biểu mẫu')}${it('users','Tài khoản và phân quyền')}${it('backup','Sao lưu dữ liệu')}`:'')+`<small style="color:#f6e7c1;text-transform:none">${esc(me.name)} · ${me.admin?'Quản trị viên':me.role=='editor'?'Cập nhật':me.role=='viewer'?'Chỉ xem':'Chưa cấp quyền'}</small><a onclick="chpw()">Đổi mật khẩu</a><a onclick="logout()">Đăng xuất</a>`;
+ $('side').innerHTML=`<h1>HỆ THỐNG QUẢN LÝ SINH HOẠT VÀ ĐÁNH GIÁ ĐẢNG VIÊN</h1>${it('dash','▣ Trang chủ – Dashboard')}<small>Nghiệp vụ</small>`+Object.keys(MODS).map((k,i)=>it(k,(i+1)+'. '+MODS[k].n)).join('')+`${it('gopy','Góp ý chung đảng viên cuối năm')}<small>Quản lý</small>${it('members','6. Danh sách và hồ sơ đảng viên')}${it('report','Báo cáo – Xuất tệp')}`+(me.admin?`<small>Quản trị</small>${it('tpl','Biểu mẫu')}${it('users','Tài khoản và phân quyền')}${it('backup','Sao lưu dữ liệu')}`:'')+`<small style="color:#f6e7c1;text-transform:none">${esc(me.name)} · ${me.admin?'Quản trị viên':me.role=='editor'?'Cập nhật':me.role=='viewer'?'Chỉ xem':'Chưa cấp quyền'}</small><a onclick="chpw()">Đổi mật khẩu</a><a onclick="logout()">Đăng xuất</a>`;
 }
 function go(v){S.view=v;S.mid=null;S.q='';S.st='';S.del=null;side.classList.remove('open');render()}
 function render(){
  if(!me.id){loginView();return}nav();const M=$('main');
  if(!me.role){const r=D.requests.find(x=>x.id==me.id);M.innerHTML=`<h2>Đăng ký quyền truy cập</h2><div class="card">${r?'<p>Đề nghị của đồng chí đã được gửi. Vui lòng chờ quản trị viên cấp quyền.</p>':`<label>Họ và tên</label><input id="rq_n" value="${esc(me.name)}"><label>Chi bộ / cơ quan đề nghị truy cập</label><input id="rq_b"><p><button class="b" onclick="reqAcc()">Gửi đề nghị</button></p>`}</div>`;return}
  const v=S.view;let h='';
- if(v=='dash')h=dash();else if(MODS[v])h=S.mid?form(v):modList(v);else if(v=='members')h=S.mid?prof():memList();else if(v=='report')h=report();else if(me.admin&&v=='tpl')h=tplView();else if(me.admin&&v=='users')h=usersView();else if(me.admin&&v=='backup')h=backup();
+ if(v=='dash')h=dash();else if(MODS[v])h=S.mid?form(v):modList(v);else if(v=='gopy')h=gopyView();else if(v=='members')h=S.mid?prof():memList();else if(v=='report')h=report();else if(me.admin&&v=='tpl')h=tplView();else if(me.admin&&v=='users')h=usersView();else if(me.admin&&v=='backup')h=backup();
  const f=document.activeElement&&document.activeElement.id,pos=f&&document.activeElement.selectionStart;
  M.innerHTML=(S.msg?`<div class="card np" style="border-color:var(--gold)">${esc(S.msg)}</div>`:'')+h;
- if(f&&$(f)&&$(f).tagName=='INPUT'&&f=='q'){$(f).focus();try{$(f).setSelectionRange(pos,pos)}catch(e){}}
+ if($('ksum'))kpiSum();if(f&&$(f)&&$(f).tagName=='INPUT'&&f=='q'){$(f).focus();try{$(f).setSelectionRange(pos,pos)}catch(e){}}
 }
 function reqAcc(){const n=$('rq_n').value.trim(),b=$('rq_b').value.trim();if(!n)return;wr('requests',me.id,{name:n,branch:b,ts:Date.now()})}
 
@@ -117,18 +118,18 @@ function modList(k){
 function form(k){
  const m=D.members.find(x=>x.id==S.mid);if(!m||!canBr(m.branch)){S.mid=null;return modList(k)}
  const p=perOf(k),r=recOf(k,m.id)||{v:{},hist:[]},T=tplOf(k),ed=canEdit(m.branch)&&!r.locked;
- let h=`<h2>${MODS[k].n}</h2><p class="np"><button class="b o" onclick="S.mid=null;render()">← Quay lại danh sách</button></p><div class="card"><b>${esc(m.name)}</b> · ${esc(m.branch)} · ${typ(m)}<br><span class="mut">Ngày sinh: ${esc(m.dob)} · Ngày vào Đảng: ${esc(m.joinDate)} · Kỳ: ${perLbl(k)}</span>${r.locked?'<br><span class="tag lk">Hồ sơ đã khóa sau phê duyệt</span>':''}</div>`;
+ let h=`<h2>${MODS[k].n}</h2><p class="np"><button class="b o" onclick="S.mid=null;S.kp=null;render()">← Quay lại danh sách</button></p><div class="card"><b>${esc(m.name)}</b> · ${esc(m.branch)} · ${typ(m)}<br><span class="mut">Ngày sinh: ${esc(m.dob)} · Ngày vào Đảng: ${esc(m.joinDate)} · Kỳ: ${perLbl(k)}</span>${r.locked?'<br><span class="tag lk">Hồ sơ đã khóa sau phê duyệt</span>':''}</div>`;
  if(k=='m221'&&!T.lines.length)return h+`<div class="card">Biểu mẫu Mẫu 221 chưa được thiết lập. Quản trị viên cần nhập nội dung theo biểu mẫu chính thức tại mục “Biểu mẫu” (hệ thống không tự soạn nội dung hoặc số hiệu văn bản).</div>`;
- h+=`<div class="card">${T.title?`<h3 style="color:var(--red);margin-top:0">${esc(T.title)}</h3>`:''}`+T.lines.map((f,i)=>`<label>${esc(f.l)}</label>`+(f.o?`<select id="f${i}" ${ed?'':'disabled'}><option value=""></option>${f.o.map(o=>`<option ${r.v[f.l]==o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<textarea id="f${i}" ${ed?'':'disabled'}>${esc(r.v[f.l]||'')}</textarea>`)).join('');
+ if(k=='xeploai'){kpInit(k,m,r);h+=kpiBox(ed)+gopySum(m.id)}h+=`<div class="card">${T.title?`<h3 style="color:var(--red);margin-top:0">${esc(T.title)}</h3>`:''}`+T.lines.map((f,i)=>`<label>${esc(f.l)}</label>`+(f.o?`<select id="f${i}" ${ed?'':'disabled'}><option value=""></option>${f.o.map(o=>`<option ${r.v[f.l]==o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<textarea id="f${i}" ${ed?'':'disabled'}>${esc(r.v[f.l]||'')}</textarea>`)).join('');
  h+=`<p class="np">${ed?`<button class="b" onclick="saveRec('${k}','${m.id}')">Lưu</button> `:''}${me.admin&&r.v&&Object.keys(r.v).length?`<button class="b g" onclick="lockRec('${k}','${m.id}')">${r.locked?'Mở khóa hồ sơ':'Phê duyệt và khóa'}</button> `:''}<button class="b o" onclick="window.print()">In</button></p></div>`;
  return h+`<div class="card"><b>Lịch sử chỉnh sửa</b>`+((r.hist||[]).slice().reverse().map(x=>`<div class="mut">${new Date(x.t).toLocaleString('vi-VN')} – ${esc(x.n)} – ${esc(x.a)}</div>`).join('')||'<div class="mut">Chưa có.</div>')+`</div>`;
 }
 function saveRec(k,mid){
  const m=D.members.find(x=>x.id==mid);if(!canEdit(m.branch))return;const p=perOf(k),old=recOf(k,mid),v={};
- tplOf(k).lines.forEach((f,i)=>v[f.l]=$('f'+i).value);
- wr('records',rid(k,mid,p),{mod:k,mid,per:p,v,locked:false,ts:Date.now(),hist:[...(old?old.hist||[]:[]),{t:Date.now(),n:me.name,a:'Lưu'}].slice(-30)}).then(()=>toast('Đã lưu hồ sơ.'));
+ tplOf(k).lines.forEach((f,i)=>v[f.l]=$('f'+i).value);const cc=k=='xeploai'&&S.kp?kpiCalc():null;
+ wr('records',rid(k,mid,p),{mod:k,mid,per:p,v,...(cc?{kpi:{c:S.kp.c,w:S.kp.w,rows:S.kp.rows,A:cc.A,B:cc.B,tot:cc.tot,xl:cc.xl}}:{}),locked:false,ts:Date.now(),hist:[...(old?old.hist||[]:[]),{t:Date.now(),n:me.name,a:'Lưu'}].slice(-30)}).then(()=>toast('Đã lưu hồ sơ.'));
 }
-function lockRec(k,mid){const r=recOf(k,mid);if(!r||!me.admin)return;const l=!r.locked;wr('records',r.id,{mod:r.mod,mid:r.mid,per:r.per,v:r.v,locked:l,ts:Date.now(),hist:[...(r.hist||[]),{t:Date.now(),n:me.name,a:l?'Phê duyệt và khóa':'Mở khóa'}].slice(-30)})}
+function lockRec(k,mid){const r=recOf(k,mid);if(!r||!me.admin)return;const l=!r.locked;wr('records',r.id,{mod:r.mod,mid:r.mid,per:r.per,v:r.v,...(r.kpi?{kpi:r.kpi}:{}),locked:l,ts:Date.now(),hist:[...(r.hist||[]),{t:Date.now(),n:me.name,a:l?'Phê duyệt và khóa':'Mở khóa'}].slice(-30)})}
 
 function memList(){
  const L=filt(vis());
@@ -170,7 +171,7 @@ function expDoc(k){const T=tplOf(k).lines;let h=`<html xmlns:w="urn:schemas-micr
 
 function tplView(){
  const k=S.tk||'chibo';S.tk=k;const T=tplOf(k),raw=(D.templates.find(x=>x.id==k)||{}).lines??DEF[k];
- return `<h2>Biểu mẫu điện tử</h2><div class="card"><label>Nghiệp vụ</label><select onchange="S.tk=this.value;render()">${Object.keys(MODS).map(x=>`<option value="${x}" ${x==k?'selected':''}>${MODS[x].n}</option>`).join('')}</select><label>Tiêu đề / số hiệu biểu mẫu (nhập theo biểu mẫu chính thức)</label><input id="t_t" value="${esc(T.title)}"><label>Các mục của biểu mẫu – mỗi dòng một mục; mục lựa chọn viết dạng: Tên mục|Lựa chọn 1,Lựa chọn 2</label><textarea id="t_l" style="min-height:220px">${esc(raw)}</textarea><p><button class="b" onclick="saveTpl('${k}')">Lưu biểu mẫu</button> <button class="b g" onclick="copyTpl('${k}')">Nhân bản sang nghiệp vụ khác…</button></p><div id="cp"></div>${k=='m221'?'<p class="mut">Mẫu 221: chỉ nhập đúng nội dung và số hiệu theo biểu mẫu chính thức do cấp có thẩm quyền ban hành.</p>':''}</div>`;
+ return `<h2>Biểu mẫu điện tử</h2><div class="card"><label>Nghiệp vụ</label><select onchange="S.tk=this.value;render()">${Object.keys(DEF).map(x=>`<option value="${x}" ${x==k?'selected':''}>${MODS[x]?MODS[x].n:EXTRA[x]}</option>`).join('')}</select><label>Tiêu đề / số hiệu biểu mẫu (nhập theo biểu mẫu chính thức)</label><input id="t_t" value="${esc(T.title)}"><label>Các mục của biểu mẫu – mỗi dòng một mục; mục lựa chọn viết dạng: Tên mục|Lựa chọn 1,Lựa chọn 2</label><textarea id="t_l" style="min-height:220px">${esc(raw)}</textarea><p><button class="b" onclick="saveTpl('${k}')">Lưu biểu mẫu</button> <button class="b g" onclick="copyTpl('${k}')">Nhân bản sang nghiệp vụ khác…</button></p><div id="cp"></div>${k=='m221'?'<p class="mut">Mẫu 221: chỉ nhập đúng nội dung và số hiệu theo biểu mẫu chính thức do cấp có thẩm quyền ban hành.</p>':''}</div>`;
 }
 function saveTpl(k){wr('templates',k,{title:$('t_t').value.trim(),lines:$('t_l').value}).then(()=>toast('Đã lưu biểu mẫu.'))}
 function copyTpl(k){$('cp').innerHTML='Sao chép sang: '+Object.keys(MODS).filter(x=>x!=k).map(x=>`<button class="b o" onclick="doCopy('${k}','${x}')">${MODS[x].n}</button> `).join('')}
@@ -183,5 +184,38 @@ function usersView(){
 function fillU(id){const a=D.access.find(x=>x.id==id);$('u_u').value=a.id;$('u_n').value=a.name||'';$('u_r').value=a.role;$('u_b').value=(a.branches||[]).join(', ');$('u_p').value=''}
 function saveUser(){api('saveuser',{u:$('u_u').value,name:$('u_n').value,role:$('u_r').value,branches:$('u_b').value.split(',').map(x=>x.trim()).filter(Boolean),p:$('u_p').value}).then(load).then(()=>toast('Đã lưu tài khoản.')).catch(e=>toast(e.message))}
 function backup(){return `<h2>Sao lưu dữ liệu</h2><div class="card"><p>Tải toàn bộ danh sách, hồ sơ nghiệp vụ, biểu mẫu và phân quyền về máy dưới dạng tệp JSON.</p><button class="b" onclick="save(new Blob([JSON.stringify({at:new Date().toISOString(),...D},null,1)],{type:'application/json'}),'sao-luu-dang-vien-'+new Date().toISOString().slice(0,10)+'.json')">Tải bản sao lưu về máy</button> <button class="b g" onclick="api('backup').then(()=>toast('Đã tạo bản sao lưu trong Google Drive.')).catch(e=>toast(e.message))">Sao lưu vào Google Drive</button></div>`}
+
+/* ===== Chấm điểm KPI (đánh giá cuối năm) ===== */
+const num=v=>parseFloat(String(v).replace(',','.'))||0;
+function kpInit(k,m,r){const id=rid(k,m.id,perOf(k));if(!S.kp||S.kp.id!=id){const K=r.kpi||{};S.kp={id,c:{...(K.c||{})},w:{...(K.w||{})},rows:(K.rows||[]).map(x=>({...x}))}}}
+function kc(i,v){S.kp.c[tplOf('kpi_chung').lines[i].l]=v;kpiSum()}
+function kw(i,v){S.kp.w[tplOf('kpi_truc').lines[i].l]=v;kpiSum()}
+function kr(j,f,v){S.kp.rows[j][f]=v;kpiSum()}
+function kadd(i){S.kp.rows.push({t:i,nv:'',sp:'',sl:1,hs:1,a:1,eb:0,ec:0,ed:0});render()}
+function kdel(j){S.kp.rows.splice(j,1);render()}
+function kpiCalc(){
+ const T=tplOf('kpi_truc').lines,C=tplOf('kpi_chung').lines;let A=0,B=0,W=0;
+ C.forEach(c=>A+=Math.min(num(S.kp.c[c.l]),num(c.o&&c.o[0])));
+ const det=T.map((t,i)=>{const w=num(S.kp.w[t.l]??(t.o&&t.o[0]));W+=w;let s=0,a=0,b=0,c=0,d=0;
+  S.kp.rows.filter(x=>x.t==i).forEach(x=>{const h=num(x.hs),q=Math.max(0,num(x.a));s+=num(x.sl)*h;a+=q*h;b+=Math.max(0,q-.25*num(x.eb))*h;c+=Math.max(0,q-.25*num(x.ec))*h;d+=Math.max(0,q-.25*num(x.ed))*h});
+  const kpi=s?(a/s+b/s+c/s+d/s)/4:0;B+=kpi*w;return{l:t.l,w,kpi}});
+ const tot=A+B;return{A,B,W,det,tot,xl:tot>=90?'Hoàn thành xuất sắc nhiệm vụ':tot>=70?'Hoàn thành tốt nhiệm vụ':tot>=50?'Hoàn thành nhiệm vụ':'Không hoàn thành nhiệm vụ'}}
+function kpiSum(){const e=$('ksum');if(!e||!S.kp)return;const c=kpiCalc(),f=n=>n.toFixed(2).replace('.',',');
+ e.innerHTML=`<table><tr><th>Trục</th><th>KPI</th><th>Điểm tối đa</th><th>Điểm đạt</th></tr>`+c.det.map(x=>`<tr><td>${esc(x.l)}</td><td>${(x.kpi*100).toFixed(2).replace('.',',')}%</td><td>${x.w}</td><td>${f(x.kpi*x.w)}</td></tr>`).join('')+`</table><p><b>Tổng A (tiêu chí chung): ${f(c.A)}/30 · Tổng B (kết quả nhiệm vụ): ${f(c.B)}/70 · Tổng điểm: ${f(c.tot)}/100</b><br>Mức xếp loại theo thang điểm (gợi ý): <b>${c.xl}</b></p>`+(c.W!=70?`<p><span class="tag no">Tổng điểm tối đa các trục là ${c.W}, cần bằng 70.</span></p>`:'')+`<p class="mut">Mức xếp loại chính thức do tập thể, cấp có thẩm quyền quyết định; xem xét toàn diện cả năm, không cộng dồn cơ học kết quả các quý.</p>`}
+function kpiBox(ed){
+ const C=tplOf('kpi_chung').lines,T=tplOf('kpi_truc').lines,d=ed?'':'disabled';
+ let h=`<div class="card"><h3 style="color:var(--red);margin-top:0">Chấm điểm KPI (thang 100)</h3><b>A. Nhóm tiêu chí chung (30 điểm)</b><div class="wrap"><table><tr><th>Tiêu chí</th><th>Tối đa</th><th>Điểm đạt</th></tr>`+C.map((c,i)=>`<tr><td>${esc(c.l)}</td><td>${esc(c.o&&c.o[0])}</td><td style="min-width:90px"><input type="number" step="0.25" min="0" max="${esc(c.o&&c.o[0])}" value="${esc(S.kp.c[c.l]??'')}" oninput="kc(${i},this.value)" ${d}></td></tr>`).join('')+`</table></div><p></p><b>B. Kết quả thực hiện nhiệm vụ (70 điểm)</b><p class="mut">Mỗi trục có tỷ trọng riêng (tổng bằng 70). Mỗi nhiệm vụ nhập số lượng kế hoạch, hệ số quy đổi, số lượng thực hiện; mỗi lần lỗi về chất lượng, tiến độ, lãnh đạo – chỉ đạo trừ 0,25 đơn vị của nhiệm vụ đó. KPI trục = (A + B + C + D) / 4.</p>`;
+ T.forEach((t,i)=>{const R=S.kp.rows.map((x,j)=>[x,j]).filter(p=>p[0].t==i);
+  h+=`<div style="border:1px solid var(--bd);border-radius:6px;padding:8px;margin:8px 0"><b>${esc(t.l)}</b><div class="row"><div><label>Điểm tối đa của trục</label><input type="number" min="0" value="${esc(S.kp.w[t.l]??(t.o&&t.o[0])??0)}" oninput="kw(${i},this.value)" ${d}></div></div><div class="wrap"><table><tr><th>Nhiệm vụ</th><th>Sản phẩm</th><th>SL</th><th>Hệ số</th><th>Thực hiện</th><th>Lỗi CL</th><th>Lỗi TĐ</th><th>Lỗi LĐ</th><th></th></tr>`+R.map(([x,j])=>`<tr><td><input value="${esc(x.nv)}" oninput="kr(${j},'nv',this.value)" ${d}></td><td><input value="${esc(x.sp)}" oninput="kr(${j},'sp',this.value)" ${d}></td>`+['sl','hs','a','eb','ec','ed'].map(f=>`<td style="min-width:70px"><input type="number" step="0.25" min="0" value="${esc(x[f])}" oninput="kr(${j},'${f}',this.value)" ${d}></td>`).join('')+`<td>${ed?`<button class="b o" onclick="kdel(${j})">✕</button>`:''}</td></tr>`).join('')+`</table></div>${ed?`<button class="b o" onclick="kadd(${i})">+ Thêm nhiệm vụ</button>`:''}</div>`});
+ return h+`<div id="ksum"></div></div>`}
+
+/* ===== Góp ý chung đảng viên (đánh giá cuối năm) ===== */
+function gopySum(mid){if(!me.admin)return'';const g=D.gopy.filter(x=>x.mid==mid&&x.per==S.y);if(!g.length)return'';let n=0;return`<div class="card"><b>Góp ý của các đảng viên (ẩn danh) – năm ${esc(S.y)}</b><p>Thống nhất: ${g.filter(x=>x.agree).length}/${g.length}</p>`+g.filter(x=>(x.text||'').trim()).map(x=>`<div><b>Người thứ ${++n}:</b> ${esc(x.text)}</div>`).join('')+`</div>`}
+function gopyView(){
+ const L=filt(act()),own={};D.gopy.filter(x=>x.me&&x.per==S.y).forEach(x=>own[x.mid]=x);
+ let h=`<h2>Góp ý chung đảng viên – đánh giá cuối năm</h2><div class="card"><div class="row np"><div><label>Năm</label><input type="number" value="${esc(S.y)}" onchange="S.y=this.value||S.y;render()"></div></div>${flt()}</div><div class="card wrap"><p class="mut">Đồng chí đánh dấu “Thống nhất” hoặc ghi ý kiến đóng góp cho từng đảng viên; ý kiến được hiển thị ẩn danh. Nhấn Lưu trước khi tìm kiếm hoặc đổi năm.</p><table><tr><th>Họ và tên</th><th>Thống nhất</th><th>Đóng góp ý kiến</th></tr>`+L.map(m=>{const o=own[m.id]||{};return`<tr><td>${esc(m.name)}<br><span class="mut">${esc(m.branch)}</span></td><td><input type="checkbox" id="ga_${m.id}" style="width:auto" ${o.agree?'checked':''}></td><td><textarea id="gt_${m.id}" style="min-height:50px">${esc(o.text||'')}</textarea></td></tr>`}).join('')+`</table><p class="np"><button class="b" onclick="gopySave()">Lưu góp ý</button></p></div>`;
+ if(me.admin)h+=`<div class="card wrap"><b>Tổng hợp góp ý (ẩn danh)</b><table><tr><th>Đảng viên</th><th>Thống nhất</th><th>Ý kiến đóng góp</th></tr>`+L.map(m=>{const g=D.gopy.filter(x=>x.mid==m.id&&x.per==S.y);let n=0;return`<tr><td>${esc(m.name)}</td><td>${g.filter(x=>x.agree).length}/${g.length}</td><td>`+g.filter(x=>(x.text||'').trim()).map(x=>`<div><b>Người thứ ${++n}:</b> ${esc(x.text)}</div>`).join('')+`</td></tr>`}).join('')+`</table></div>`;
+ return h}
+async function gopySave(){let n=0;try{for(const m of filt(act())){const a=$('ga_'+m.id),t=$('gt_'+m.id);if(!a)continue;const old=D.gopy.find(x=>x.me&&x.mid==m.id&&x.per==S.y);if(!old&&!a.checked&&!t.value.trim())continue;if(old&&!!old.agree==a.checked&&(old.text||'')==t.value.trim())continue;await api('set',{c:'gopy',id:S.y+'_'+m.id+'_'+me.id,o:{mid:m.id,per:S.y,agree:a.checked,text:t.value.trim()}});n++}await load();toast('Đã lưu '+n+' góp ý.')}catch(e){toast('Lỗi lưu: '+e.message)}}
 boot();
 </script></body></html>
